@@ -1,0 +1,5 @@
+2026/03/16-13:09:11.710 19dd9 Creating DB /Users/cadehottman/Desktop/sourcing-bot3/chrome-session/Default/Local Storage/leveldb since it was missing.
+2026/03/16-13:09:11.714 19dd9 Reusing MANIFEST /Users/cadehottman/Desktop/sourcing-bot3/chrome-session/Default/Local Storage/leveldb/MANIFEST-000001
+2026/03/16-13:09:27.317 19ddf Level-0 table #5: started
+2026/03/16-13:09:27.319 19ddf Level-0 table #5: 205216 bytes OK
+2026/03/16-13:09:27.320 19ddf Delete type=0 #3
