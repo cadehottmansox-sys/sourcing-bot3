@@ -67,6 +67,15 @@ const BRAND_KEYWORDS = {
   lv: ["路易威登", "LV品牌", "老花"],
   chanel: ["双C", "香奈儿"],
   bape: ["猿人", "A BATHING APE", "shark hoodie"],
+  ericemanel: ["EE短裤", "EE同款"],
+  ee: ["EE短裤", "EE同款"],
+  sp5der: ["蜘蛛网", "sp5der同款", "蜘蛛卫衣"],
+  fog: ["FOG同款", "恐惧上帝", "FOG卫衣"],
+  essentials: ["ESSENTIALS同款", "FOG essentials"],
+  rhude: ["RHUDE同款"],
+  gallery: ["画廊部门同款", "GALLERY DEPT同款"],
+  amiri: ["AMIRI同款"],
+  stussy: ["STUSSY同款", "斯图西"],
 };
 
 const SOURCING_KEYWORDS = {
@@ -187,7 +196,7 @@ BRAND CODING RULES (CRITICAL — 1688 bans brand names, use these coded terms):
 - Chanel → "双C" or "CC配件"
 - Balenciaga → "巴黎世家同款"
 - Burberry → "格子品牌" or "战马格纹"
-- Moncler → "公鸡品牌"
+- Eric Emanuel / EE → "EE短裤" or "EE同款" (search exactly "EE短裤" for shorts)
 
 PRODUCT TYPE RULES — CRITICAL:
 - Be EXTREMELY specific — ALWAYS include the exact item type in EVERY keyword
