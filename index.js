@@ -453,11 +453,15 @@ Input: "${kw}"` }]
     }
   }
 
-  // Always also run the 3 auto searches
+  // Get brand keyword to force into every search
+  const brandKw = (keywords.brandKeywords || [])[0] || "";
+  const brandPrefix = brandKw ? `${brandKw} ` : "";
+
+  // Always also run the 3 auto searches — with brand keyword forced in
   searchPromises.push(
-    search1688API(`${base} 厂家`).then(r => ({ results: r, tag: "factory" })).catch(() => ({ results: [], tag: "factory" })),
-    search1688API(`${chinese} 源头工厂`).then(r => ({ results: r, tag: "oem" })).catch(() => ({ results: [], tag: "oem" })),
-    search1688API(`${chinese} 过验`).then(r => ({ results: r, tag: "passing" })).catch(() => ({ results: [], tag: "passing" })),
+    search1688API(`${brandPrefix}${base} 厂家`).then(r => ({ results: r, tag: "factory" })).catch(() => ({ results: [], tag: "factory" })),
+    search1688API(`${brandPrefix}${chinese} 源头工厂`).then(r => ({ results: r, tag: "oem" })).catch(() => ({ results: [], tag: "oem" })),
+    search1688API(`${brandPrefix}${chinese} 过验`).then(r => ({ results: r, tag: "passing" })).catch(() => ({ results: [], tag: "passing" })),
   );
 
   const settled = await Promise.all(searchPromises);
@@ -483,19 +487,26 @@ function applyFiltersAndSort(results, session, keywords, customKeywords = []) {
     else out = [...passingOnly, ...out.filter(r => !passingOnly.includes(r))]; // passing first, then others
   }
 
-  // Brand filter — if Claude identified a brand, filter out results that look totally generic
+  // Strict brand filter — if Claude identified a brand, REQUIRE brand signal in every result
   const hasBrand = (keywords?.brandKeywords || []).length > 0;
   const brandTerms = (keywords?.brandKeywords || []).join(" ").toLowerCase();
   if (hasBrand && brandTerms.length > 2) {
+    const brandWords = brandTerms.split(/[\s,，]+/).filter(b => b.length > 1);
     const brandFiltered = out.filter(r => {
       const t = (r.title + " " + (r.originalTitle || "")).toLowerCase();
-      // Keep if it has any brand keyword or sourcing keyword (alo同款, sp5der, 飞人, etc)
-      return brandTerms.split(/[\s,，]+/).some(b => b.length > 1 && t.includes(b)) ||
-        t.includes("同款") || t.includes("同style") || t.includes("仿") ||
-        r.searchTag === "passing" || r.searchTag === "oem";
+      // Must have brand keyword OR 同款/仿/同style
+      return brandWords.some(b => t.includes(b)) ||
+        t.includes("同款") || t.includes("同style") ||
+        t.includes("same style") || t.includes("same as");
     });
-    // Only apply if we still have enough results
-    if (brandFiltered.length >= 5) out = brandFiltered;
+    // Only apply if we still have at least 5 results — otherwise show everything
+    if (brandFiltered.length >= 5) {
+      out = brandFiltered;
+    } else if (brandFiltered.length > 0) {
+      // Put brand matches first, then others
+      const others = out.filter(r => !brandFiltered.includes(r));
+      out = [...brandFiltered, ...others];
+    }
   }
 
   // Filter by product type relevance using original Chinese title
