@@ -270,9 +270,14 @@ async function search1688API(query, imageUrl = null) {
     return {
       title: item.Title || item.OriginalTitle || "N/A",
       originalTitle: item.OriginalTitle || "",
-      url: (item.ExternalItemUrl || "").replace("air.1688.com", "detail.1688.com") || 
-           (item.TaobaoItemUrl || "").replace("air.1688.com", "detail.1688.com") ||
-           `https://detail.1688.com/offer/${(item.Id || "").replace(/^(abb-|b2b-)/, "")}.html`,
+      url: (() => {
+        const id = item.Id || "";
+        if (id.startsWith("abb-")) return `https://detail.1688.com/offer/${id.replace("abb-", "")}.html`;
+        // b2b IDs are not valid offer IDs - use ExternalItemUrl instead
+        const ext = (item.ExternalItemUrl || item.TaobaoItemUrl || "");
+        if (ext) return ext.replace("air.1688.com", "www.1688.com");
+        return `https://detail.1688.com/offer/${id.replace(/^[a-z0-9]+-/, "")}.html`;
+      })(),
       priceText: price ? `¥${price} ≈ $${priceUSD}` : "N/A",
       price, priceUSD,
       image: item.MainPictureUrl || "",
@@ -496,7 +501,25 @@ function applyFiltersAndSort(results, session, keywords, customKeywords = []) {
     else out = [...passingOnly, ...out.filter(r => !passingOnly.includes(r))]; // passing first, then others
   }
 
-  // Strict brand filter — if Claude identified a brand, REQUIRE brand signal in every result
+  // Strict relevance filter — remove results with no connection to the search query
+  const productKws = (keywords?.englishKeywords || []).join(" ").toLowerCase();
+  const brandKws2 = (keywords?.brandKeywords || []).join(" ").toLowerCase();
+  const chineseKws = (keywords?.chineseKeywords || []).join(" ").toLowerCase();
+  const pt = (keywords?.productType || "").toLowerCase();
+  const allSearchKws = `${productKws} ${brandKws2} ${chineseKws} ${pt}`.toLowerCase();
+
+  // Extract meaningful words from search (3+ chars)
+  const searchWords = allSearchKws.split(/[\s,，]+/).filter(w => w.length >= 2);
+
+  if (searchWords.length > 0) {
+    const relevantResults = out.filter(r => {
+      const t = (r.title + " " + (r.originalTitle || "") + " " + r.seller).toLowerCase();
+      // Must match at least ONE search word
+      return searchWords.some(w => t.includes(w));
+    });
+    // Only apply if it doesn't wipe everything
+    if (relevantResults.length >= 3) out = relevantResults;
+  }
   const hasBrand = (keywords?.brandKeywords || []).length > 0;
   const brandTerms = (keywords?.brandKeywords || []).join(" ").toLowerCase();
   if (hasBrand && brandTerms.length > 2) {
